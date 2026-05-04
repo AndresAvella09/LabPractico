@@ -1,0 +1,35 @@
+version: "3"
+
+services:
+  spark-master:
+    image: apache/spark:3.4.1
+    command: /bin/bash -c "mkdir -p /tmp/spark-events; chmod 1777 /tmp/spark-events || true; /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master"
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    volumes:
+      - spark-events:/tmp/spark-events
+      - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+
+  spark-worker:
+    image: apache/spark:3.4.1
+    command: /bin/bash -c "mkdir -p /tmp/spark-events; chmod 1777 /tmp/spark-events || true; /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077"
+    depends_on:
+      - spark-master
+    volumes:
+      - spark-events:/tmp/spark-events
+      - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+
+  spark-history:
+    image: apache/spark:3.4.1
+    command: /bin/bash -c "mkdir -p /tmp/spark-events; chmod 1777 /tmp/spark-events || true; /opt/spark/bin/spark-class org.apache.spark.deploy.history.HistoryServer"
+    ports:
+      - "18080:18080"
+    depends_on:
+      - spark-master
+    volumes:
+      - spark-events:/tmp/spark-events
+      - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+
+volumes:
+  spark-events:
